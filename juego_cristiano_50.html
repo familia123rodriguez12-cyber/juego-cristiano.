@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Juego Cristiano - Camino a la Luz ✨</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; background: linear-gradient(to bottom, #f9f9ff, #e3eeff); }
+    h1 { color: #2a4d69; }
+
+    /* Tablero */
+    #tablero { 
+      display: grid; 
+      grid-template-columns: repeat(10, 60px); 
+      gap: 8px; 
+      justify-content: center; 
+      margin: 30px auto; 
+    }
+    .casilla { 
+      width: 60px; 
+      height: 60px; 
+      background: #ffffff; 
+      border: 2px solid #2a4d69; 
+      border-radius: 10px; 
+      display: flex; 
+      justify-content: center; 
+      align-items: center; 
+      font-size: 18px; 
+      font-weight: bold;
+      color: #2a4d69;
+      transition: transform 0.3s;
+    }
+    .casilla:hover { transform: scale(1.1); background: #dfe9ff; }
+
+    /* Fichas de jugadores */
+    .jugador { 
+      border-radius: 50%; 
+      width: 35px; 
+      height: 35px; 
+      display: flex; 
+      justify-content: center; 
+      align-items: center; 
+      font-weight: bold; 
+      color: #fff; 
+      box-shadow: 0 0 8px rgba(0,0,0,0.3);
+    }
+    .j1 { background: #4CAF50; }
+    .j2 { background: #E91E63; }
+
+    /* Pregunta y botones */
+    #pregunta { margin: 20px; font-size: 20px; font-weight: bold; color: #333; }
+    button { 
+      margin: 8px; 
+      padding: 10px 18px; 
+      border: none; 
+      border-radius: 8px; 
+      cursor: pointer; 
+      background: #2a4d69; 
+      color: white; 
+      font-size: 15px;
+      transition: background 0.3s, transform 0.2s;
+    }
+    button:hover { background: #1f3550; transform: scale(1.05); }
+
+    #ganador { font-size: 24px; color: #d35400; font-weight: bold; margin-top: 20px; }
+
+    /* Decoraciones */
+    .decoracion {
+      position: absolute;
+      width: 120px;
+      opacity: 0.8;
+    }
+    .top-left { top: 20px; left: 20px; }
+    .top-right { top: 20px; right: 20px; }
+    .bottom-left { bottom: 20px; left: 20px; }
+    .bottom-right { bottom: 20px; right: 20px; }
+  </style>
+</head>
+<body>
+  <h1>Camino hacia la Luz de Cristo ✨</h1>
+
+  <!-- Decoraciones -->
+  <img src="https://goodfreephotos.com/public-domain-images/jesus-on-a-wooden-cross.jpg" class="decoracion top-left">
+  <img src="https://pxhere.com/photos/70/1e/crucifixion_christ_cross_christianity_religion_jesus_christian_easter-1217988.jpg!d" class="decoracion top-right">
+  <img src="https://libreshot.com/wp-content/uploads/2016/05/christian-cross.jpg" class="decoracion bottom-left">
+  <img src="https://www.lookandlearn.com/history-images/preview/YW033386V/Christ-on-the-Cross.jpg" class="decoracion bottom-right">
+
+  <!-- Música -->
+  <audio id="musicaFondo" loop>
+    <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+  </audio>
+  <button onclick="toggleMusica()">🔊 Música ON/OFF</button>
+
+  <!-- Sonidos -->
+  <audio id="sonidoBien">
+    <source src="https://www.soundjay.com/buttons/sounds/button-4.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="sonidoMal">
+    <source src="https://www.soundjay.com/buttons/sounds/button-10.mp3" type="audio/mpeg">
+  </audio>
+
+  <div id="tablero"></div>
+
+  <div id="pregunta"></div>
+  <div id="opciones"></div>
+
+  <button onclick="turno()">▶️ Jugar Turno</button>
+
+  <div id="ganador"></div>
+
+  <script>
+    const tablero = document.getElementById('tablero');
+    const preguntaDiv = document.getElementById('pregunta');
+    const opcionesDiv = document.getElementById('opciones');
+    const ganadorDiv = document.getElementById('ganador');
+    const musica = document.getElementById('musicaFondo');
+    const sonidoBien = document.getElementById('sonidoBien');
+    const sonidoMal = document.getElementById('sonidoMal');
+
+    let casillas = 20;
+    let posJ1 = 0, posJ2 = 0;
+    let turnoJugador = 1;
+
+    const preguntas = [
+      {q: "¿Quién caminó sobre el agua junto a Jesús?", opciones:["Pedro", "Juan", "Pablo", "Moisés"], correcta:0},
+      {q: "¿Dónde nació Jesús?", opciones:["Belén", "Nazaret", "Jerusalén", "Roma"], correcta:0},
+      {q: "¿Cuál fue el primer milagro de Jesús?", opciones:["Sanar a un ciego","Caminar sobre el agua","Convertir agua en vino","Resucitar a Lázaro"], correcta:2},
+      {q: "¿Quién traicionó a Jesús?", opciones:["Pedro","Judas","Tomás","Andrés"], correcta:1},
+      {q: "¿Qué profeta fue tragado por un gran pez?", opciones:["Jonás","Elías","Isaías","Jeremías"], correcta:0},
+      {q: "¿Quién construyó el arca?", opciones:["Abraham","Moisés","Noé","David"], correcta:2},
+      {q: "¿Quién recibió los Diez Mandamientos?", opciones:["Moisés","Josué","Salomón","Aarón"], correcta:0},
+      {q: "¿Cómo murió Jesús?", opciones:["Crucificado","Apedreado","Ahogado","Quemado"], correcta:0},
+      {q: "¿Quién fue el padre de Juan el Bautista?", opciones:["Zacarías","José","David","Jacob"], correcta:0},
+      {q: "¿Qué apóstol negó a Jesús tres veces?", opciones:["Pedro","Juan","Andrés","Tomás"], correcta:0},
+      {q: "¿Quién fue el primer rey de Israel?", opciones:["Saúl","David","Salomón","Samuel"], correcta:0},
+      {q: "¿Qué mujer se convirtió en estatua de sal?", opciones:["La esposa de Lot","Sara","Rebeca","Raquel"], correcta:0},
+      {q: "¿Quién luchó contra Goliat?", opciones:["David","Josué","Samuel","Elías"], correcta:0},
+      {q: "¿Cuántos días pasó Jesús en el desierto?", opciones:["7","21","40","3"], correcta:2},
+      {q: "¿Qué discípulo dudó de la resurrección de Jesús?", opciones:["Tomás","Pedro","Juan","Mateo"], correcta:0},
+      {q: "¿Cuál es el primer libro de la Biblia?", opciones:["Génesis","Éxodo","Levítico","Apocalipsis"], correcta:0},
+      {q: "¿Quién interpretó los sueños del faraón en Egipto?", opciones:["José","Daniel","David","Ezequiel"], correcta:0},
+      {q: "¿Dónde fue crucificado Jesús?", opciones:["Gólgota","Belén","Jericó","Nazaret"], correcta:0},
+      {q: "¿Qué mujer ungió los pies de Jesús con perfume?", opciones:["María Magdalena","Marta","Elisabet","Sara"], correcta:0},
+      {q: "¿Cuál es el último libro de la Biblia?", opciones:["Apocalipsis","Romanos","Juan","Hechos"], correcta:0},
+      {q: "¿Quién fue lanzado al foso de los leones?", opciones:["Daniel","David","Elías","Moisés"], correcta:0},
+      {q: "¿Qué apóstol era recaudador de impuestos?", opciones:["Mateo","Lucas","Pedro","Andrés"], correcta:0},
+      {q: "¿Quién fue la madre de Samuel?", opciones:["Ana","Sara","Elisabet","Rebeca"], correcta:0},
+      {q: "¿Qué rey construyó el templo en Jerusalén?", opciones:["Salomón","David","Saúl","Josías"], correcta:0},
+      {q: "¿Qué hizo Jesús en el Monte de los Olivos antes de ser arrestado?", opciones:["Oró","Predicó","Durmió","Cantó"], correcta:0},
+      {q: "¿Qué significa Emmanuel?", opciones:["Dios con nosotros","Salvador del mundo","Príncipe de paz","Luz del mundo"], correcta:0},
+      {q: "¿Quién fue la madre de Jesús?", opciones:["María","Marta","Rebeca","Elisabet"], correcta:0},
+      {q: "¿Quién interpretó el sueño de Nabucodonosor?", opciones:["Daniel","José","Isaías","Ezequiel"], correcta:0},
+      {q: "¿Qué mujer fue reina de Persia y salvó a su pueblo?", opciones:["Ester","Rut","Débora","Ana"], correcta:0},
+      {q: "¿Qué apóstol escribió el Apocalipsis?", opciones:["Juan","Pedro","Pablo","Santiago"], correcta:0},
+      {q: "¿Qué discípulo fue pescador antes de seguir a Jesús?", opciones:["Pedro","Mateo","Pablo","Lucas"], correcta:0},
+      {q: "¿Cuántos mandamientos entregó Dios a Moisés?", opciones:["10","7","12","40"], correcta:0},
+      {q: "¿Quién fue el hermano de Moisés?", opciones:["Aarón","David","Josué","José"], correcta:0},
+      {q: "¿Qué mujer siguió a su suegra Noemí?", opciones:["Rut","Ester","Rebeca","Sara"], correcta:0},
+      {q: "¿Qué rey escribió muchos salmos?", opciones:["David","Salomón","Josías","Saúl"], correcta:0},
+      {q: "¿Quién fue arrebatado al cielo en un carro de fuego?", opciones:["Elías","Isaías","Moisés","Abraham"], correcta:0},
+      {q: "¿Quién interpretó la escritura en la pared para Belsasar?", opciones:["Daniel","Ezequiel","Jeremías","Isaías"], correcta:0},
+      {q: "¿Quién fue la esposa de Abraham?", opciones:["Sara","Rebeca","Raquel","Ana"], correcta:0},
+      {q: "¿Cuál es el fruto del Espíritu Santo?", opciones:["Amor, gozo, paz...","Ira, odio, envidia","Miedo, duda, tristeza","Orgullo, soberbia, egoísmo"], correcta:0},
+      {q: "¿Quién fue el profeta que desafió a los profetas de Baal?", opciones:["Elías","Jeremías","Ezequiel","Isaías"], correcta:0},
+      {q: "¿Qué discípulo fue conocido como 'el amado'?", opciones:["Juan","Pedro","Santiago","Tomás"], correcta:0},
+      {q: "¿Qué apóstol fue conocido como misionero a los gentiles?", opciones:["Pablo","Pedro","Juan","Santiago"], correcta:0},
+      {q: "¿Quién escribió la mayoría de las cartas del Nuevo Testamento?", opciones:["Pablo","Pedro","Juan","Lucas"], correcta:0},
+      {q: "¿Qué mujer fue madre de Juan el Bautista?", opciones:["Elisabet","María","Sara","Marta"], correcta:0},
+      {q: "¿Qué libro de la Biblia relata la creación?", opciones:["Génesis","Éxodo","Levítico","Números"], correcta:0},
+      {q: "¿Qué discípulo dudó al ver a Jesús resucitado?", opciones:["Tomás","Pedro","Andrés","Mateo"], correcta:0},
+      {q: "¿Qué significa 'Cristo'?", opciones:["Ungido","Salvador","Maestro","Rey"], correcta:0},
+      {q: "¿Quién fue lanzado al horno de fuego y sobrevivió?", opciones:["Sadrac, Mesac y Abed-nego","Pedro y Juan","Moisés y Aarón","José y Benjamín"], correcta:0},
+      {q: "¿Quién fue el padre de la fe?", opciones:["Abraham","Moisés","David","Isaías"], correcta:0},
+      {q: "¿Quién fue el profeta que lloró sobre Jerusalén?", opciones:["Jeremías","Isaías","Ezequiel","Oseas"], correcta:0}
+    ];
+
+    // Dibujar tablero
+    function renderTablero() {
+      tablero.innerHTML = "";
+      for(let i=0; i<casillas; i++) {
+        let div = document.createElement('div');
+        div.className = "casilla";
+        if(i===posJ1) {
+          let j = document.createElement('div');
+          j.className = "jugador j1";
+          j.textContent = "1";
+          div.appendChild(j);
+        }
+        if(i===posJ2) {
+          let j = document.createElement('div');
+          j.className = "jugador j2";
+          j.textContent = "2";
+          div.appendChild(j);
+        }
+        if(i===casillas-1) div.textContent = "✝"; // meta final
+        tablero.appendChild(div);
+      }
+    }
+
+    function turno() {
+      if(posJ1>=casillas-1 || posJ2>=casillas-1) return;
+
+      let pregunta = preguntas[Math.floor(Math.random()*preguntas.length)];
+      preguntaDiv.textContent = "Jugador "+turnoJugador+": "+pregunta.q;
+      opcionesDiv.innerHTML = "";
+
+      pregunta.opciones.forEach((opc,i)=>{
+        let btn = document.createElement('button');
+        btn.textContent = opc;
+        btn.onclick = ()=>{
+          if(i===pregunta.correcta) {
+            if(turnoJugador===1) posJ1++; else posJ2++;
+            sonidoBien.play();
+          } else {
+            if(turnoJugador===1 && posJ1>0) posJ1--; else if(turnoJugador===2 && posJ2>0) posJ2--;
+            sonidoMal.play();
+          }
+          renderTablero();
+          if(posJ1>=casillas-1) ganadorDiv.textContent = "🎉 ¡Jugador 1 llegó a la Luz de Cristo! ✨";
+          else if(posJ2>=casillas-1) ganadorDiv.textContent = "🎉 ¡Jugador 2 llegó a la Luz de Cristo! ✨";
+          turnoJugador = (turnoJugador===1)?2:1;
+          preguntaDiv.textContent = "";
+          opcionesDiv.innerHTML = "";
+        }
+        opcionesDiv.appendChild(btn);
+      });
+    }
+
+    function toggleMusica() {
+      if(musica.paused) musica.play();
+      else musica.pause();
+    }
+
+    renderTablero();
+  </script>
+</body>
+</html>
